@@ -1,0 +1,40 @@
+[package]
+name = "percyphonai"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "UNLICENSED"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# percyphonai — deterministic persona / identity engine (Ghost Swarm core).
+#
+# RECONSTRUCTION (2026-10-08): rebuilt from SPEC-PERCY
+# (~/workspace/longtail/specs/percyphonai-spec.md), which was mined from
+# Zackary's PALANTOUR/crates/pt-percyphon (90% whiteboard state). This is a
+# faithful re-implementation of the documented algorithms — NOT the original
+# bytes. See README.md.
+#
+# 90% → 100% gap closures (new in this rebuild):
+#   1. `mint_for_run` API + CLI (src/runs.rs) — auto-mint wiring for scrape runs
+#   2. CAS receipts: hash-chained JSONL per mint/hydrate/wear/archive (src/receipts.rs)
+#   3. Minimal stdio JSON-RPC 2.0 tool server wired to the REAL engine (src/bin/mcp_server.rs)
+#      (the mined pt-percyphon-mcp had stub handlers; this one actually works)
+# ─────────────────────────────────────────────────────────────────────────────
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+hex = "0.4"
+redb = "2"
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1"
+
+[[bin]]
+name = "percy-cli"
+path = "src/bin/cli.rs"
+
+[[bin]]
+name = "percy-mcp"
+path = "src/bin/mcp_server.rs"
