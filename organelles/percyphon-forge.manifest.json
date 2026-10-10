@@ -1,0 +1,70 @@
+{
+  "authority": {
+    "declared_valence": "proven",
+    "granted_capabilities": [],
+    "mutation_class": "read_only",
+    "required_capability": null
+  },
+  "codon": "pf",
+  "contracts": [
+    {
+      "description": "derive the full 128-slot persona for (seed, env, index)",
+      "input_schema": {
+        "properties": {
+          "env": {
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seed"
+        ],
+        "type": "object"
+      },
+      "op": "generate"
+    },
+    {
+      "description": "derive the stealth browser fingerprint for a persona",
+      "input_schema": {
+        "properties": {
+          "env": {
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seed"
+        ],
+        "type": "object"
+      },
+      "op": "fingerprint"
+    }
+  ],
+  "description": "deterministic persona derivation: (seed, env, index) -> 128-slot persona + stealth fingerprint",
+  "name": "percyphon-forge",
+  "receipt_policy": {
+    "algorithm": "sha256",
+    "chain": true,
+    "content_addressed": true
+  },
+  "schema_version": "1",
+  "transports": [
+    "native",
+    "unix_socket",
+    "mcp",
+    "rest"
+  ],
+  "version": "0.1.0"
+}

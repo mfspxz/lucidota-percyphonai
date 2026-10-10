@@ -19,6 +19,7 @@
 //! from (seed, index, env). Pass a stable `env` (e.g. a deployment tag) for
 //! reproducibility, or a rotating one when you deliberately want a fresh lineage.
 
+mod organelle;
 pub mod engine;
 pub mod epigenome;
 pub mod fingerprint;

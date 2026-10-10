@@ -1,0 +1,80 @@
+{
+  "authority": {
+    "declared_valence": "proven",
+    "granted_capabilities": [],
+    "mutation_class": "read_only",
+    "required_capability": null
+  },
+  "codon": "pk",
+  "contracts": [
+    {
+      "description": "build a composite: copy base, overlay borrowed components; sources never mutated",
+      "input_schema": {
+        "properties": {
+          "base": {
+            "type": "object"
+          },
+          "borrows": {
+            "items": {
+              "properties": {
+                "component": {
+                  "description": "FACE|VOICE|WORDS|STYLE|HANDS|MIND",
+                  "type": "string"
+                },
+                "source": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "source",
+                "component"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "base",
+          "borrows"
+        ],
+        "type": "object"
+      },
+      "op": "wear"
+    },
+    {
+      "description": "drift detection: does the source still match the borrowed slots?",
+      "input_schema": {
+        "properties": {
+          "link": {
+            "type": "object"
+          },
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "link",
+          "source"
+        ],
+        "type": "object"
+      },
+      "op": "verify_link"
+    }
+  ],
+  "description": "Kronenberg protocol: copy-on-borrow identity components (FACE/VOICE/WORDS/STYLE/HANDS/MIND) + drift detection",
+  "name": "percyphon-kronenberg",
+  "receipt_policy": {
+    "algorithm": "sha256",
+    "chain": true,
+    "content_addressed": true
+  },
+  "schema_version": "1",
+  "transports": [
+    "native",
+    "unix_socket",
+    "mcp",
+    "rest"
+  ],
+  "version": "0.1.0"
+}
