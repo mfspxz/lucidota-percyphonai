@@ -1,3 +1,5 @@
+[Active R&D Lab] — no CI runs on record; active development, expect rough edges.
+
 # percyphonai
 
 Deterministic persona / identity engine — the "Ghost Swarm" core. A persona is
