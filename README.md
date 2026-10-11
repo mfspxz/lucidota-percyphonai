@@ -13,7 +13,10 @@ algorithms of Zackary's mined `PALANTOUR/crates/pt-percyphon` (90% whiteboard
 state). It is a faithful re-implementation of the documented derivation — **not
 the original bytes, not byte-proven recovery.** The derivation was verified
 byte-identical to the mined original for generate/fingerprint/kronenberg across
-12 (seed, env, index) combos (fidelity differential, wave-27 evidence).
+12 (seed, env, index) combos (fidelity differential — evidence:
+`~/workspace/full-send/waves/wave-27/percyphonai-rebuild.done.json`,
+lane brief `~/workspace/full-send/waves/wave-27/briefs/percyphonai-rebuild.md`).
+Per R-12: the claim rests on that lane receipt, not on this README's word.
 
 ## What's here (per the spec)
 

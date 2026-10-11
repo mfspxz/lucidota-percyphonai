@@ -9,6 +9,18 @@
 //! Coherence over synthesis: we SELECT from real-world fingerprint components
 //! keyed by the persona's deterministic slot coordinates, rather than generating
 //! random/impossible combinations (which are MORE detectable).
+//!
+//! ## R-2 honesty bounds (2026-10-10 brutal audit)
+//!
+//! What this guardrail catches: deterministic derivation integrity — the same
+//! persona always yields the same fingerprint, and no fingerprint is an
+//! impossible UA/platform combo (the detectable-by-nonsense class).
+//! What it admits it CANNOT catch: real-world linkability. A deterministic
+//! fingerprint is a STABLE identifier; coherence against bot-detection,
+//! cross-session correlation, or behavioral fingerprinting is out of scope.
+//! The component pools are sampled real-world values, not exhaustive coverage
+//! of any browser population. Hardening past this bound (e.g. "evade
+//! fingerprint-based attribution") is FROZEN — not a supported claim.
 
 use crate::engine::Persona;
 use serde::{Deserialize, Serialize};
@@ -103,6 +115,7 @@ impl Fingerprint {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: PROPERTY (R-7). Invariants stated without implementation terms (determinism, roundtrips, refusal/acceptance behavior). Not golden snapshots: a failure means the invariant broke, not that output drifted. Never rewrite an expectation to match a behavior change without adversarial sign-off.
     use super::*;
     use crate::engine::PersonaGenerator;
 

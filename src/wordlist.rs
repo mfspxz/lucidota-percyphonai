@@ -83,6 +83,7 @@ pub fn wordlist_hash(words: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: PROPERTY (R-7). Invariants stated without implementation terms (determinism, roundtrips, refusal/acceptance behavior). Not golden snapshots: a failure means the invariant broke, not that output drifted. Never rewrite an expectation to match a behavior change without adversarial sign-off.
     use super::*;
 
     #[test]

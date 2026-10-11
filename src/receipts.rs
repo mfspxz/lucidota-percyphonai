@@ -16,6 +16,25 @@
 //!
 //! Receipt log format: one canonical JSON object per line (compact serde_json,
 //! key order = struct field order, which is stable).
+//!
+//! ## R-3/R-8 honesty declaration (2026-10-10 brutal audit)
+//!
+//! - These receipts are **unsigned**: `hash` is sha256, not a signature. No key
+//!   ever signs a receipt. Verification power: structural only — a verifier
+//!   can confirm the log is internally consistent, never that the events
+//!   described are true. `verification_power: NONE` (per rigor doctrine).
+//! - The hash chain is **not tamper-evident on this VM**: anything with write
+//!   access to the log file can rewrite the whole chain (verify_chain() stays
+//!   green) — proven pattern, not paranoia. This crate NEVER claims
+//!   tamper-evidence.
+//! - The ONLY integrity upgrade available is an **out-of-band head copy**: a
+//!   store this crate (and the machine's own tooling) never writes to.
+//!   [`Receipts::head_snapshot`] returns `(seq, head_hash)` for exactly that
+//!   purpose. Publish it after every seal to
+//!   `~/workspace/dogfood/audit/oob-heads/percyphonai.json` (or any
+//!   out-of-band store): `{"repo": "percyphonai", "seq": N, "head_hash": "...",
+//!   "ts": "...", "publisher": "..."}`. Until such a copy exists for a log,
+//!   that log's integrity status is UNKNOWN — never PROVEN.
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -164,6 +183,24 @@ impl Receipts {
             .filter(|r| r.vuuid == vuuid)
             .collect())
     }
+
+    /// Head snapshot for the out-of-band checkpoint (R-3).
+    ///
+    /// Returns `(seq, head_hash)`: `seq` = number of receipts, `head_hash` =
+    /// the hash of the last receipt ("GENESIS" when the log is empty).
+    /// Copy these two values (plus publisher + timestamp) to a store this
+    /// crate never writes to — `~/workspace/dogfood/audit/oob-heads/percyphonai.json`.
+    /// A later `verify_chain` success is only meaningful if the live head
+    /// still matches the published one; a rewritten chain diverges from it.
+    pub fn head_snapshot(&self) -> anyhow::Result<(u64, String)> {
+        let receipts = self.all()?;
+        let seq = receipts.len() as u64;
+        let head = receipts
+            .last()
+            .map(|r| r.hash.clone())
+            .unwrap_or_else(|| "GENESIS".to_string());
+        Ok((seq, head))
+    }
 }
 
 /// The ONLY writer to a receipt log. Holds the chain tip; appends are
@@ -219,6 +256,7 @@ impl CustodyWriter {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: PROPERTY (R-7). Invariants stated without implementation terms (determinism, roundtrips, refusal/acceptance behavior). Not golden snapshots: a failure means the invariant broke, not that output drifted. Never rewrite an expectation to match a behavior change without adversarial sign-off.
     use super::*;
 
     fn tmp_log(name: &str) -> PathBuf {
@@ -289,6 +327,24 @@ mod tests {
         // Corrupt the file; reopening must fail closed.
         std::fs::write(&path, "not json\n").unwrap();
         assert!(CustodyWriter::open(&path).is_err());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn head_snapshot_tracks_seq_and_tip() {
+        let path = tmp_log("head");
+        let w = CustodyWriter::open(&path).unwrap();
+        // Empty log: seq 0, GENESIS head.
+        let (seq, head) = Receipts::open(&path).head_snapshot().unwrap();
+        assert_eq!((seq, head.as_str()), (0, "GENESIS"));
+        w.record(ReceiptKind::Mint, "0xa", "r", "p").unwrap();
+        w.record(ReceiptKind::Mint, "0xb", "r", "p").unwrap();
+        let (seq, head) = Receipts::open(&path).head_snapshot().unwrap();
+        assert_eq!(seq, 2);
+        // Head must equal the last receipt's hash, and the chain must verify.
+        let last = Receipts::open(&path).all().unwrap().pop().unwrap();
+        assert_eq!(head, last.hash);
+        assert!(Receipts::open(&path).verify_chain().is_ok());
         let _ = std::fs::remove_file(&path);
     }
 
