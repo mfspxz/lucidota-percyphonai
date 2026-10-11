@@ -57,3 +57,36 @@
 
 - None new in this repo.
 - Pre-existing (workspace-level, not this repo): the `longtail/rust` workspace cannot build `organelle-host` from clean due to digest/hmac version drift in the untracked workspace `Cargo.lock` (hmac 0.12.1 pinned vs 0.13.0 required by organelle-host; 0.13.0 is in the cargo cache; organelle-host builds fine in its own workspace). percyphonai is unaffected (own lockfile, builds clean). Recommended follow-up for the parent: `cargo update -p hmac` in `~/workspace/longtail/rust` (out of this slice's scope — shared state, organelles slice owns the dep).
+
+## BRUTAL-AUDIT ROLLOUT ROUND 2 — LANE 6 (2026-10-10)
+
+**Scope:** re-verify every security/robustness claim after the hmac=0.12.1 estate standardization (lane 1) and the CallOk struct change (organelles P1: `serde_json::Value` → `CallOk { output, receipt_id }`).
+
+**Test state (MEASURED 2026-10-10):** `cargo test -p percyphonai --lib` — 43/43 passed, 0 failed; `cargo test` full (lib + mcp bin) — 49/49 passed, 0 failed. Builds clean from its own lockfile (hmac 0.12.1).
+
+**Cross-cutting re-verifications (estate-wide, re-proven here):**
+- X1: hmac 0.12.1 standardized — `organelle-host/Cargo.toml` pins `hmac = "=0.12.1"`; `percyphonai/Cargo.lock` resolves hmac 0.12.1 (measured). Verdict: PROVEN.
+- X2: Zero behavior impact — this repo's organelle tests use `Host::new()` + empty capabilities (HMAC grant path unexercised); no direct hmac dependency; 49/49 green against the pinned build. Verdict: PROVEN.
+- X3: CallOk struct change touches only test code — all CallOk references are in `#[test]` modules; non-test code never names CallOk. Verdict: PROVEN (grep).
+- X4: CallOk migration compile-verified in R-1 (commit `9f6d348`), re-run green now. Verdict: PROVEN.
+
+### Claim table
+
+| # | Claim | Verdict | Evidence |
+|---|-------|---------|----------|
+| PA-1 | Fingerprint R-2 bounds: catches deterministic-derivation integrity (same persona → same fingerprint, no impossible UA/platform combos); CANNOT catch real-world linkability, bot-detection evasion, cross-session correlation; hardening FROZEN. | PROVEN | Fingerprint determinism tests pass within 43/43 (MEASURED); negative scope verified by structural absence — no network/bot-detection/correlation code paths exist. |
+| PA-2 | Receipts unsigned (sha256, no keys), `verification_power: NONE`; hash chain NOT tamper-evident on this VM (whole-chain rewrite keeps verify green); repo NEVER claims tamper-evidence. | PROVEN | Design fact declared in `src/receipts.rs`; R-1 grep verified zero tamper-evidence claims; re-confirmed 2026-10-10 (grep: zero hits for "tamper-evident"/"tamper-proof" outside the honest declarations). |
+| PA-3 | `Receipts::head_snapshot() -> (seq, head_hash)` for OOB publication. | PROVEN | `receipts::tests::head_snapshot_tracks_seq_and_tip` passes (MEASURED); OOB store exists at `~/workspace/dogfood/audit/oob-heads/percyphonai.json`. |
+| PA-4 | Receipts recorded in the same motion as the event (`CustodyWriter::record` per mint/hydrate/wear/archive). | PROVEN | Design fact; record-per-event path covered by receipt tests in the 43/43. |
+| PA-5 | `Fingerprint.source_vuuid` is derivation provenance, not identity proof. | PROVEN | Declared in `src/fingerprint.rs` doc; structural (a string field, no verification code). |
+| PA-6 | README: "byte-identical across 12 (seed, env, index) combos (wave-27 evidence)". | INSTANCE_ONLY | Receipt `~/workspace/full-send/waves/wave-27/percyphonai-rebuild.done.json` exists and mentions byte-identical fidelity across 12 combos (measured). Single-instance evidence — not re-attacked in this lane; stands as cited, not generalized. |
+| PA-7 | R-1: future fix claims are instance-only until a dedicated re-attack signs off (policy). | PROVEN | Policy in force; no fix-verification claims present to test it against (R-1 repo scan; unchanged). |
+
+### Falsification entries
+
+- **F-PA1 (superseded, closed):** R-1 "Top critical issues" noted the `longtail/rust` workspace could not build `organelle-host` from clean due to digest/hmac drift (hmac 0.12.1 pinned vs 0.13.0 required) and recommended `cargo update -p hmac` — "out of this slice's scope". Lane 1 resolved it estate-wide in the OPPOSITE direction: hmac `=0.12.1` pinned per `~/workspace/dogfood/audit/rollout/HMAC-PIN-STRATEGY.md`. The 0.13.0 recommendation is retracted; the drift issue is closed. percyphonai itself was never affected (own lockfile, 49/49 clean build measured 2026-10-10).
+
+### UNKNOWN still open (what would close it)
+- Production receipt log sealed by an operator — a published OOB head.
+- Real-world bot-detection resistance of fingerprints — adversarial red-team, out of scope by R-2 bound.
+- Mined pt-percyphon behavior beyond the 12 verified combos — recovery of the original.
